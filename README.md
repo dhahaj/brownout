@@ -107,6 +107,11 @@ and 96 kHz, none at 192 kHz. HQ doubles that.
 
 ### The faceplate
 
+The panel is built like real hardware and drawn entirely in code, lit by one light up and to the left:
+chrome bat-handle toggles on hex nuts, knurled knobs with spun brass caps, faceted jewel lamps, a
+chicken-head rotary switch, a brushed metal plate held in by four screws, and pebbled vinyl with gold
+piping. Hover over a knob to read its exact value, or over a channel lamp to read what the channel is.
+
 | Control | What it does |
 |---|---|
 | **Preset** `<` `>` | Steps through 16 factory presets. Hover over the menu to read the description of the current one. |
@@ -115,7 +120,7 @@ and 96 kHz, none at 192 kHz. HQ doubles that.
 | **Channel** | Four different circuits, not four gain settings. **Clean**: two stages, tone stack up front, big and stiff. **Chime**: bright, jangly and compressed, breaks up early. **Crunch**: mid-forward crunch, rhythm at low gain and singing leads up top. **Lead**: four cascaded stages and a cold clipper, tight and saturated. |
 | **Bright** | A capacitor across the Gain pot lets the treble skip past it. Strongest at low gain, like the real thing. |
 | **Tight** | Trims the lows going into the first valve, for faster, firmer palm mutes. |
-| **Power Valves** | **Stock** uses the valves the channel was designed around, shown in brackets (6L6, EL84, EL34 and 6L6). Or pick EL34, 6L6, EL84, 6V6 or KT88 for any channel. EL84s run cathode-biased, the others fixed-bias. |
+| **Power Valves** | A rotary switch: click a position to jump to it, click the knob to turn it a notch, or drag or scroll. **Stock** uses the valves the channel was designed around (6L6, EL84, EL34 and 6L6; hover over the switch to see which). Or pick EL34, 6L6, EL84, 6V6 or KT88 for any channel. EL84s run cathode-biased, the others fixed-bias. |
 | **Bias** | 0 to 100%. Cold is tight and gritty, with crossover hash on quiet notes. Hot is fat and compressed, and the plates start to glow. |
 | **Rectifier** | **Valve** sags and breathes when you dig in. **Silicon** stays stiff and punchy. |
 | **Standby** | Takes the B+ away while the heaters stay warm. The amp goes quiet without a pop. Flip it back and the supply charges up again, more slowly with a valve rectifier. |
@@ -133,8 +138,8 @@ The preamp valves light up with each stage's activity, and the power valves glow
 plates dissipate about twice their normal idle (a hot bias, played hard) they glow cherry red. The
 rectifier valve works harder as the supply sags, and the transformers rattle when you slam the power
 section. The **B+** meter shows the supply voltage: 460 V at rest, dipping into the red **BROWNOUT** zone
-when a valve rectifier can't keep up, and diving in standby. The logo is lit from the B+ as well, so it
-dims in standby and flickers when the supply browns out.
+when a valve rectifier can't keep up, and diving in standby. The brass logo badge is backlit from the B+ as
+well, so its glow dies in standby and flickers when the supply browns out.
 
 ### Factory presets
 
@@ -165,7 +170,7 @@ There are two test programs. Both are built by default, except when cross-compil
 
 ```sh
 cmake --build build --config Release --target BrownoutTests BrownoutHostCheck
-build/BrownoutTests_artefacts/Release/BrownoutTests [screenshot.png ["Preset Name"]]
+build/BrownoutTests_artefacts/Release/BrownoutTests [screenshot.png ["Preset Name" [scale]]]
 build/BrownoutHostCheck_artefacts/Release/BrownoutHostCheck build/Brownout_artefacts/Release/VST3/Brownout.vst3
 ```
 
@@ -182,7 +187,8 @@ it also writes a screenshot):
 - switching channels, valves and HQ while playing, without clicks
 - the same output whatever block size the host uses, and safe handling of oversized blocks
 - 20 seconds of random automation on every block, after which the amp must sound like new
-- state save and load, every factory preset, and the editor (it can also write a screenshot)
+- state save and load, every factory preset, and the editor (it can also write a screenshot, at 1.5x unless you
+  give a scale)
 
 **BrownoutHostCheck** loads the built `.vst3` through JUCE's VST3 hosting code, the same way a DAW does. It
 checks scanning, latency reporting, programs, automation, state restore, sample-rate changes and the editor.
@@ -200,7 +206,8 @@ about 0.13 ms, so you can play through it live.
   plug-in in real sessions. DAWs recognise a plug-in by these codes, so changing them later orphans old
   sessions.
 - **Version.** Set it in `project(Brownout VERSION ...)`.
-- **Colours.** Edit `Source/gui/LookAndFeel.h`.
+- **Look.** The panel hardware (knobs, switches, lamps, screws, vinyl and brushed metal) is drawn in code in
+  `Source/gui/Hardware.cpp`, so there are no image files to replace. Colours are in `Source/gui/LookAndFeel.h`.
 - **Presets.** Edit `Source/Presets.cpp`. Each preset lists only what differs from the defaults.
 - **Channels.** Each channel is one entry in the table in `Source/dsp/Amp.h`: its stages, tone stack parts,
   power section and stock valves. Valve types are in `Source/dsp/PowerAmp.h`.

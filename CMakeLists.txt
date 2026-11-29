@@ -63,6 +63,7 @@ set(BROWNOUT_SOURCES
     Source/Parameters.cpp
     Source/Presets.cpp
     Source/dsp/Engine.cpp
+    Source/gui/Hardware.cpp
     Source/gui/LookAndFeel.cpp
     Source/gui/Widgets.cpp)
 

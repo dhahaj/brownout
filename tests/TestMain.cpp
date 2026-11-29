@@ -5,7 +5,7 @@
 // and power section do what their knobs say, switching never clicks, bypass nulls, nothing
 // blows up under abuse, state round-trips and the editor paints.
 //
-//   BrownoutTests [snapshot.png [preset name]]
+//   BrownoutTests [snapshot.png [preset name [snapshot scale, default 1.5]]]
 //
 // Exit code = number of failed checks.
 
@@ -836,8 +836,15 @@ int main (int argc, char** argv)
                    "editor resizes with a fixed aspect ratio (" + juce::String (editor->getWidth()) + "x" + juce::String (editor->getHeight()) + ")");
             editor->setSize (BrownoutEditor::designWidth, BrownoutEditor::designHeight);
 
-            const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.5f);
-            check (image.isValid(), "editor paints to an image");
+            // The first paint renders the vinyl, panels and printing for this pixel density; later ones reuse them.
+            const float snapshotScale = argc > 3 ? juce::jlimit (0.5f, 4.0f, (float) juce::String (argv[3]).getDoubleValue()) : 1.5f;
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, snapshotScale);
+            const auto t1 = juce::Time::getMillisecondCounterHiRes();
+            const auto again = editor->createComponentSnapshot (editor->getLocalBounds(), true, snapshotScale);
+            const auto t2 = juce::Time::getMillisecondCounterHiRes();
+            check (image.isValid() && again.isValid(), "editor paints to an image at " + fmt (snapshotScale, 1) + "x (first paint "
+                       + juce::String (juce::roundToInt (t1 - t0)) + " ms, then " + juce::String (juce::roundToInt (t2 - t1)) + " ms)");
 
             if (argc > 1)
             {

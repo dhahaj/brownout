@@ -8,7 +8,7 @@ namespace brn::ui
 {
 using APVTS = juce::AudioProcessorValueTreeState;
 
-/** Amp knob with its name above and the exact value underneath. */
+/** Amp knob with its name printed above. The exact value shows underneath while you hover or turn it. */
 class Knob : public juce::Component
 {
 public:
@@ -16,11 +16,17 @@ public:
 
     void resized() override;
     void paint (juce::Graphics&) override;
+    void mouseEnter (const juce::MouseEvent&) override  { updateHover(); }
+    void mouseExit (const juce::MouseEvent&) override   { updateHover(); }
+    void mouseUp (const juce::MouseEvent&) override     { updateHover(); }
 
     juce::Slider slider;
 
 private:
+    void updateHover();
+
     juce::String caption;
+    bool showValue = false;
     std::unique_ptr<APVTS::SliderAttachment> attachment;
 };
 
@@ -44,26 +50,40 @@ private:
 class Toggle : public juce::TextButton
 {
 public:
-    Toggle (APVTS& state, const juce::String& paramID, const juce::String& label, juce::Colour accent);
+    Toggle (APVTS& state, const juce::String& paramID, const juce::String& label, juce::Colour lamp);
 
 private:
     std::unique_ptr<APVTS::ButtonAttachment> attachment;
 };
 
-/** Combo box bound to a choice parameter, with an optional caption above. */
-class Choice : public juce::Component
+/** A rotary switch with a pointer knob and its positions printed round it, bound to a choice parameter.
+    Click a position to jump to it, click the knob to turn it a notch, or drag or scroll. */
+class RotarySelector : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    Choice (APVTS& state, const juce::String& paramID, const juce::String& caption = {});
+    RotarySelector (APVTS& state, const juce::String& paramID, const juce::String& caption);
+    ~RotarySelector() override;
 
-    void resized() override;
     void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
-    juce::ComboBox box;
+    int getIndex() const noexcept { return current; }
 
 private:
+    juce::Point<float> hub() const;
+    float hubRadius() const;
+    float angleFor (int index) const;
+    juce::Rectangle<float> legendBounds (int index) const;
+
     juce::String caption;
-    std::unique_ptr<APVTS::ComboBoxAttachment> attachment;
+    juce::StringArray legends;
+    std::unique_ptr<juce::ParameterAttachment> attachment;
+    int current = 0, dragStart = 0;
+    bool dragged = false;
+    float wheel = 0.0f;
 };
 
 /** Four channel buttons with jewel lamps, bound to the Channel parameter. */
@@ -75,6 +95,8 @@ public:
 
     void resized() override;
     int getChannel() const noexcept { return current; }
+    /** One line per channel, shown when you hover over its lamp. */
+    void setDescriptions (const juce::StringArray&);
 
 private:
     class Lamp : public juce::Button
@@ -90,7 +112,7 @@ private:
     int current = 2;
 };
 
-/** Small vertical LED-style peak meter. */
+/** Small vertical LED peak meter. */
 class LedMeter : public juce::Component
 {
 public:
@@ -135,15 +157,19 @@ class ValveBay : public juce::Component
 public:
     void setState (const BayState&);
     void paint (juce::Graphics&) override;
+    void resized() override { backPanel = {}; }
 
 private:
     struct Glow { float heater = 0.0f, a = 0.0f, b = 0.0f, red = 0.0f; };
     void paintValve (juce::Graphics&, juce::Rectangle<float> r, const Glow&, bool isPower, bool dual,
                      const juce::String& label, const juce::String& type) const;
-    void paintDiodes (juce::Graphics&, juce::Rectangle<float> r, float lit) const;
+    void paintDiodes (juce::Graphics&, juce::Rectangle<float> r) const;
+    void paintTransformer (juce::Graphics&, juce::Rectangle<float> r, const juce::String& name, const juce::String& rating) const;
+    void paintCapacitor (juce::Graphics&, juce::Rectangle<float> r) const;
 
     BayState st;
     Glow v1, v2, inverter, power, rect;
+    juce::Image backPanel;
     juce::Random rng;
 };
 

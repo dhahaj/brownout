@@ -1,4 +1,5 @@
 #include "LookAndFeel.h"
+#include "Hardware.h"
 
 namespace brn::ui
 {
@@ -56,22 +57,17 @@ void BrownoutLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int
     const auto c = bounds.getCentre();
     const bool bipolar = (bool) s.getProperties().getWithDefault ("bipolar", false);
     const bool enabled = s.isEnabled();
-    const auto accent = s.findColour (juce::Slider::rotarySliderFillColourId);
     const float angle = startAngle + pos * (endAngle - startAngle);
-    auto dir = [] (float a) { return juce::Point<float> (std::sin (a), -std::cos (a)); };
 
-    // The scale is printed on the faceplate: 0 to 10 around a dial, ticks for the trims.
-    const auto ink = colours::cream.withAlpha (enabled ? 0.85f : 0.35f);
-    g.setColour (ink);
+    // The scale is screen-printed on the faceplate: 0 to 10 round the dial, ticks for the trims.
+    g.setColour (colours::cream.withAlpha (enabled ? 0.88f : 0.35f));
     if (! bipolar)
     {
         g.setFont (font (juce::jlimit (7.5f, 11.5f, R * 0.2f), true));
-        const float numR = R * 0.87f;
         for (int i = 0; i <= 10; ++i)
         {
             const float a = startAngle + (float) i / 10.0f * (endAngle - startAngle);
-            const auto p = c + dir (a) * numR;
-            g.drawText (juce::String (i), juce::Rectangle<float> (R * 0.4f, R * 0.25f).withCentre (p),
+            g.drawText (juce::String (i), juce::Rectangle<float> (R * 0.4f, R * 0.25f).withCentre (hw::polar (c, a, R * 0.87f)),
                         juce::Justification::centred, false);
         }
     }
@@ -81,101 +77,100 @@ void BrownoutLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int
         {
             const float a = startAngle + (float) i / 10.0f * (endAngle - startAngle);
             const bool major = i == 0 || i == 5 || i == 10;
-            g.drawLine ({ c + dir (a) * (R * (major ? 0.78f : 0.83f)), c + dir (a) * (R * 0.95f) }, major ? 1.6f : 1.0f);
+            g.drawLine ({ hw::polar (c, a, R * (major ? 0.8f : 0.85f)), hw::polar (c, a, R * 0.96f) }, major ? 1.6f : 1.0f);
         }
+        g.setFont (font (juce::jlimit (7.5f, 11.0f, R * 0.24f), true));
+        g.drawText ("-", juce::Rectangle<float> (R * 0.3f, R * 0.3f).withCentre (hw::polar (c, startAngle - 0.32f, R * 0.9f)), juce::Justification::centred, false);
+        g.drawText ("+", juce::Rectangle<float> (R * 0.3f, R * 0.3f).withCentre (hw::polar (c, endAngle + 0.32f, R * 0.9f)), juce::Justification::centred, false);
     }
 
-    // A faint glow trail shows the setting at a glance.
-    {
-        const float arcR = R * 0.72f;
-        const float from = bipolar ? (startAngle + endAngle) * 0.5f : startAngle;
-        if (std::abs (angle - from) > 0.001f)
-        {
-            juce::Path arc;
-            arc.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, juce::jmin (from, angle), juce::jmax (from, angle), true);
-            g.setColour (accent.withAlpha (enabled ? 0.75f : 0.25f));
-            g.strokePath (arc, juce::PathStrokeType (juce::jmax (1.5f, R * 0.045f), juce::PathStrokeType::curved,
-                                                     juce::PathStrokeType::rounded));
-        }
-    }
-
-    // Knob: drop shadow, knurled skirt, domed cap and a cream pointer line.
-    const float skirtR = R * 0.64f, capR = R * 0.47f;
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
-    g.fillEllipse (c.x - skirtR + R * 0.03f, c.y - skirtR + R * 0.08f, skirtR * 2.0f, skirtR * 2.0f);
-
-    juce::ColourGradient skirt (juce::Colour (0xff3a3632), c.x - skirtR * 0.6f, c.y - skirtR,
-                                juce::Colour (0xff060505), c.x + skirtR * 0.5f, c.y + skirtR, false);
-    g.setGradientFill (skirt);
-    g.fillEllipse (c.x - skirtR, c.y - skirtR, skirtR * 2.0f, skirtR * 2.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.07f));
-    for (int i = 0; i < 36; ++i)
-    {
-        const float a = (float) i / 36.0f * juce::MathConstants<float>::twoPi + angle;
-        g.drawLine ({ c + dir (a) * (skirtR * 0.82f), c + dir (a) * (skirtR * 0.98f) }, 1.0f);
-    }
-
-    juce::ColourGradient cap (juce::Colour (0xff4a4540), c.x - capR * 0.5f, c.y - capR * 0.8f,
-                              juce::Colour (0xff100e0c), c.x + capR * 0.4f, c.y + capR, true);
-    g.setGradientFill (cap);
-    g.fillEllipse (c.x - capR, c.y - capR, capR * 2.0f, capR * 2.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.6f));
-    g.drawEllipse (c.x - capR, c.y - capR, capR * 2.0f, capR * 2.0f, 1.0f);
-
-    g.setColour (enabled ? colours::cream : colours::creamDim);
-    g.drawLine ({ c + dir (angle) * (R * 0.12f), c + dir (angle) * (skirtR * 0.96f) }, juce::jmax (2.0f, R * 0.075f));
+    hw::ampKnob (g, c, R * 0.62f, angle, enabled, s.isMouseOverOrDragging());
 }
 
 void BrownoutLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&,
                                                 bool highlighted, bool down)
 {
-    const auto r = b.getLocalBounds().toFloat().reduced (1.0f);
-    const float corner = juce::jmin (6.0f, r.getHeight() * 0.5f);
-    const auto onColour = b.findColour (juce::TextButton::buttonOnColourId);
-
-    if (b.getToggleState())
-    {
-        g.setColour (onColour.withAlpha (0.25f));
-        g.fillRoundedRectangle (r.expanded (1.0f), corner + 1.0f);
-        g.setColour (onColour.withMultipliedBrightness (down ? 0.85f : (highlighted ? 1.08f : 1.0f)));
-        g.fillRoundedRectangle (r, corner);
-    }
-    else
-    {
-        juce::ColourGradient grad (colours::plateHi.brighter (highlighted ? 0.15f : 0.05f), r.getX(), r.getY(),
-                                   colours::plate.darker (down ? 0.5f : 0.3f), r.getX(), r.getBottom(), false);
-        g.setGradientFill (grad);
-        g.fillRoundedRectangle (r, corner);
-        g.setColour (colours::outline.brighter (0.25f));
-        g.drawRoundedRectangle (r, corner, 1.0f);
-    }
+    hw::buttonCap (g, b.getLocalBounds().toFloat().reduced (1.0f), b.findColour (juce::TextButton::buttonOnColourId),
+                   b.getToggleState(), down, highlighted);
 }
 
-void BrownoutLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool)
+void BrownoutLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool down)
 {
-    g.setFont (getTextButtonFont (b, b.getHeight()));
-    g.setColour (b.getToggleState() ? colours::ink : (b.isEnabled() ? colours::cream : colours::creamDim));
-    g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (4, 0), juce::Justification::centred, 1);
+    const auto r = b.getLocalBounds().toFloat().reduced (5.0f).translated (0.0f, down ? 1.0f : 0.0f);
+    const bool on = b.getToggleState();
+    const auto ink = on ? colours::ink.withAlpha (0.85f) : colours::cream.withAlpha (b.isEnabled() ? 0.85f : 0.4f);
+    const auto text = b.getButtonText();
+
+    if (text == "<" || text == ">")   // step buttons get a printed arrow
+    {
+        const auto c = r.getCentre();
+        const float s = juce::jmin (r.getWidth(), r.getHeight()) * 0.32f, d = text == "<" ? -1.0f : 1.0f;
+        juce::Path arrow;
+        arrow.addTriangle (c.x + d * s * 0.8f, c.y, c.x - d * s * 0.6f, c.y - s, c.x - d * s * 0.6f, c.y + s);
+        g.setColour (ink);
+        g.fillPath (arrow);
+        return;
+    }
+
+    g.setFont (getTextButtonFont (b, b.getHeight()).withExtraKerningFactor (0.08f));
+    g.setColour (ink);
+    g.drawFittedText (text, r.toNearestInt(), juce::Justification::centred, 1);
 }
 
 juce::Font BrownoutLookAndFeel::getTextButtonFont (juce::TextButton&, int h)
 {
-    return font (juce::jmin (13.0f, (float) h * 0.52f), true);
+    return font (juce::jmin (12.0f, (float) h * 0.46f), true);
 }
 
-void BrownoutLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
+void BrownoutLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox&)
 {
-    const auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h).reduced (0.5f);
-    g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
-    g.fillRoundedRectangle (r, 5.0f);
-    g.setColour (box.findColour (juce::ComboBox::outlineColourId));
-    g.drawRoundedRectangle (r, 5.0f, 1.0f);
+    // A vacuum fluorescent display behind smoked glass, set into a black bezel.
+    const auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h);
+    juce::Path frame;
+    frame.addRoundedRectangle (r.reduced (0.5f), 4.0f);
+    juce::ColourGradient bezel (juce::Colour (0xff57524d), 0.0f, 0.0f, juce::Colour (0xff0a0908), 0.0f, (float) h, false);
+    g.setGradientFill (bezel);
+    g.fillPath (frame);
+
+    const auto glass = r.reduced (3.0f);
+    juce::ColourGradient tint (juce::Colour (0xff1d1207), 0.0f, glass.getY(), juce::Colour (0xff070402), 0.0f, glass.getBottom(), false);
+    g.setGradientFill (tint);
+    g.fillRoundedRectangle (glass, 2.5f);
+
+    g.setColour (juce::Colours::black.withAlpha (0.22f));   // the display's grid
+    for (float yy = glass.getY() + 1.0f; yy < glass.getBottom(); yy += 2.0f)
+        g.drawHorizontalLine ((int) yy, glass.getX(), glass.getRight());
 
     juce::Path arrow;
-    const float ax = (float) w - 14.0f, ay = (float) h * 0.5f;
-    arrow.addTriangle (ax - 4.0f, ay - 2.0f, ax + 4.0f, ay - 2.0f, ax, ay + 3.0f);
-    g.setColour (box.findColour (juce::ComboBox::arrowColourId));
+    const float ax = (float) w - 15.0f, ay = (float) h * 0.5f;
+    arrow.addTriangle (ax - 4.5f, ay - 2.5f, ax + 4.5f, ay - 2.5f, ax, ay + 3.0f);
+    g.setColour (colours::amber.withAlpha (0.25f));
+    g.strokePath (arrow, juce::PathStrokeType (2.5f));
+    g.setColour (juce::Colour (0xffffc46b));
     g.fillPath (arrow);
+
+    // Reflection on the glass
+    juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.09f), 0.0f, glass.getY(), juce::Colours::white.withAlpha (0.0f), 0.0f, glass.getCentreY(), false);
+    g.setGradientFill (sheen);
+    g.fillRoundedRectangle (glass.withHeight (glass.getHeight() * 0.5f), 2.5f);
+}
+
+void BrownoutLookAndFeel::drawLabel (juce::Graphics& g, juce::Label& label)
+{
+    // The preset name glows on the display.
+    if (dynamic_cast<juce::ComboBox*> (label.getParentComponent()) != nullptr && ! label.isBeingEdited())
+    {
+        const auto text = label.getText().toUpperCase();
+        const auto area = label.getLocalBounds().toFloat();
+        g.setFont (font (juce::jmin (14.5f, area.getHeight() * 0.6f), true).withExtraKerningFactor (0.1f));
+        g.setColour (colours::amber.withAlpha (0.16f));
+        for (auto d : { juce::Point<float> (-1.0f, 0.0f), juce::Point<float> (1.0f, 0.0f), juce::Point<float> (0.0f, -1.0f), juce::Point<float> (0.0f, 1.0f) })
+            g.drawText (text, area.translated (d.x, d.y), label.getJustificationType(), true);
+        g.setColour (juce::Colour (0xffffc46b));
+        g.drawText (text, area, label.getJustificationType(), true);
+        return;
+    }
+    LookAndFeel_V4::drawLabel (g, label);
 }
 
 juce::Font BrownoutLookAndFeel::getComboBoxFont (juce::ComboBox& box)
@@ -185,7 +180,7 @@ juce::Font BrownoutLookAndFeel::getComboBoxFont (juce::ComboBox& box)
 
 void BrownoutLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
 {
-    label.setBounds (8, 1, box.getWidth() - 26, box.getHeight() - 2);
+    label.setBounds (10, 3, box.getWidth() - 34, box.getHeight() - 6);
     label.setFont (getComboBoxFont (box));
     label.setJustificationType (juce::Justification::centredLeft);
 }
@@ -223,4 +218,18 @@ juce::Slider::SliderLayout BrownoutLookAndFeel::getSliderLayout (juce::Slider& s
     }
     return layout;
 }
+void BrownoutLookAndFeel::drawCornerResizer (juce::Graphics& g, int w, int h, bool isMouseOver, bool isMouseDragging)
+{
+    // Three short grooves pressed into the vinyl.
+    const bool active = isMouseOver || isMouseDragging;
+    const float s = (float) juce::jmin (w, h), fw = (float) w, fh = (float) h;
+    for (float k : { 0.3f, 0.6f, 0.9f })
+    {
+        g.setColour (juce::Colours::black.withAlpha (active ? 0.65f : 0.45f));
+        g.drawLine (fw - s * k, fh, fw, fh - s * k, 1.3f);
+        g.setColour (colours::piping.withAlpha (active ? 0.4f : 0.2f));
+        g.drawLine (fw - s * k + 1.2f, fh, fw, fh - s * k + 1.2f, 0.8f);
+    }
+}
+
 } // namespace brn::ui
