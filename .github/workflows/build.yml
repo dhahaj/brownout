@@ -1,5 +1,6 @@
 # Builds Brownout on Windows, macOS and Linux whenever you push, and attaches the
 # plug-ins as downloadable artifacts (Actions tab > latest run > Artifacts).
+
 name: Build
 
 on:
